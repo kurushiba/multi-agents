@@ -41,6 +41,16 @@ h1 {
   cursor: pointer;
 }
 
+.error-message {
+  color: #dc2626;
+  font-size: 14px;
+  margin: -8px 0 16px;
+}
+
+.error-message:empty {
+  display: none;
+}
+
 #todo-list {
   list-style: none;
   padding: 0;
