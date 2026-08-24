@@ -10,10 +10,12 @@
   <main class="app">
     <h1>ToDoリスト</h1>
     <form id="todo-form">
-      <input id="todo-input" type="text" placeholder="やることを入力" />
+      <label for="todo-input">やること</label>
+      <input id="todo-input" type="text" placeholder="やることを入力" aria-describedby="todo-error" />
       <button type="submit">追加</button>
     </form>
-    <ul id="todo-list"></ul>
+    <p id="todo-error" class="error-message" role="alert"></p>
+    <ul id="todo-list" aria-live="polite"></ul>
   </main>
   <script src="./app.js"></script>
 </body>
