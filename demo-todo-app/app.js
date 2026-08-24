@@ -9,6 +9,14 @@ function isValidTodoText(text) {
 function createTodoElement(text) {
   const li = document.createElement('li');
 
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.className = 'toggle';
+  checkbox.setAttribute('aria-label', text);
+  checkbox.addEventListener('change', () => {
+    li.classList.toggle('completed', checkbox.checked);
+  });
+
   const span = document.createElement('span');
   span.textContent = text;
 
@@ -19,7 +27,7 @@ function createTodoElement(text) {
   button.setAttribute('aria-label', `${text} を削除`);
   button.addEventListener('click', () => li.remove());
 
-  li.append(span, button);
+  li.append(checkbox, span, button);
   return li;
 }
 

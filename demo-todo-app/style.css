@@ -72,3 +72,13 @@ h1 {
   cursor: pointer;
   font-size: 16px;
 }
+
+#todo-list li > span {
+  flex: 1;
+  margin: 0 8px;
+}
+
+#todo-list li.completed > span {
+  text-decoration: line-through;
+  color: #6b7280;
+}

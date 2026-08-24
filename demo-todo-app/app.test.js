@@ -354,6 +354,169 @@ describe('initTodoApp の submit ハンドラ', () => {
   });
 });
 
+describe('チェックボックスによる完了/未完了の切り替え', () => {
+  let form;
+  let input;
+  let list;
+  let error;
+
+  /** cancelable な submit イベントを発火させる（app.js 側で preventDefault される想定） */
+  const submitForm = () => {
+    const event = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(event);
+    return event;
+  };
+
+  /** テキストを送信して追加された <li> を返す */
+  const addTodo = (text) => {
+    input.value = text;
+    submitForm();
+    return list.lastElementChild;
+  };
+
+  beforeEach(() => {
+    // テスト間で状態が汚染されないよう、毎回新しい要素を作り直す。
+    // id は付けない（app.js の自動初期化対象と衝突させない）。
+    document.body.innerHTML = '';
+
+    form = document.createElement('form');
+    input = document.createElement('input');
+    input.type = 'text';
+    list = document.createElement('ul');
+    error = document.createElement('p');
+    error.setAttribute('role', 'alert');
+
+    form.appendChild(input);
+    document.body.append(form, error, list);
+
+    initTodoApp({ form, input, list, error });
+  });
+
+  it('チェックボックスをクリックして完了状態にすると <li> に completed クラスが付与される', () => {
+    const li = addTodo('牛乳を買う');
+    const checkbox = li.querySelector('input.toggle');
+
+    checkbox.click();
+
+    expect(li.classList.contains('completed')).toBe(true);
+  });
+
+  it('完了状態のチェックボックスをもう一度クリックすると completed クラスが外れる（未完了に戻る）', () => {
+    const li = addTodo('牛乳を買う');
+    const checkbox = li.querySelector('input.toggle');
+
+    checkbox.click();
+    expect(li.classList.contains('completed')).toBe(true);
+
+    checkbox.click();
+
+    expect(li.classList.contains('completed')).toBe(false);
+  });
+
+  it('完了⇔未完了の切り替えを複数回繰り返しても正しくトグルされる', () => {
+    const li = addTodo('牛乳を買う');
+    const checkbox = li.querySelector('input.toggle');
+
+    checkbox.click();
+    expect(li.classList.contains('completed')).toBe(true);
+
+    checkbox.click();
+    expect(li.classList.contains('completed')).toBe(false);
+
+    checkbox.click();
+    expect(li.classList.contains('completed')).toBe(true);
+  });
+
+  it('複数のToDoがある状態で片方だけを完了にしても、もう片方には影響しない', () => {
+    const li1 = addTodo('牛乳を買う');
+    const li2 = addTodo('卵を買う');
+    const checkbox1 = li1.querySelector('input.toggle');
+    const checkbox2 = li2.querySelector('input.toggle');
+
+    checkbox1.click();
+
+    expect(li1.classList.contains('completed')).toBe(true);
+    expect(li2.classList.contains('completed')).toBe(false);
+    expect(checkbox2.checked).toBe(false);
+  });
+
+  it('片方を完了にしたあとにもう片方を完了にしても、それぞれ独立して completed クラスが付与される', () => {
+    const li1 = addTodo('牛乳を買う');
+    const li2 = addTodo('卵を買う');
+    const checkbox1 = li1.querySelector('input.toggle');
+    const checkbox2 = li2.querySelector('input.toggle');
+
+    checkbox1.click();
+    checkbox2.click();
+
+    expect(li1.classList.contains('completed')).toBe(true);
+    expect(li2.classList.contains('completed')).toBe(true);
+
+    // 片方だけを未完了に戻しても、もう片方は影響を受けない
+    checkbox1.click();
+
+    expect(li1.classList.contains('completed')).toBe(false);
+    expect(li2.classList.contains('completed')).toBe(true);
+  });
+
+  it('チェックボックスの checked プロパティが completed クラスの付与・解除と連動している', () => {
+    const li = addTodo('牛乳を買う');
+    const checkbox = li.querySelector('input.toggle');
+
+    expect(checkbox.checked).toBe(false);
+    expect(li.classList.contains('completed')).toBe(false);
+
+    checkbox.click();
+    expect(checkbox.checked).toBe(true);
+    expect(li.classList.contains('completed')).toBe(true);
+
+    checkbox.click();
+    expect(checkbox.checked).toBe(false);
+    expect(li.classList.contains('completed')).toBe(false);
+  });
+
+  it('チェックボックスに type="checkbox" と class="toggle" が設定されている', () => {
+    const li = addTodo('牛乳を買う');
+    const checkbox = li.querySelector('input.toggle');
+
+    expect(checkbox).not.toBeNull();
+    expect(checkbox.type).toBe('checkbox');
+    expect(checkbox.classList.contains('toggle')).toBe(true);
+  });
+
+  it('チェックボックスに項目名がそのまま aria-label として設定されている（完了状態はネイティブのchecked状態で伝わるため）', () => {
+    const li = addTodo('牛乳を買う');
+    const checkbox = li.querySelector('input.toggle');
+
+    expect(checkbox.getAttribute('aria-label')).toBe('牛乳を買う');
+  });
+
+  it('<li> の子要素はチェックボックス・テキスト・削除ボタンの順で並んでいる', () => {
+    const li = addTodo('牛乳を買う');
+
+    expect(li.children).toHaveLength(3);
+    expect(li.children[0].tagName).toBe('INPUT');
+    expect(li.children[0].classList.contains('toggle')).toBe(true);
+    expect(li.children[1].tagName).toBe('SPAN');
+    expect(li.children[1].textContent).toBe('牛乳を買う');
+    expect(li.children[2].tagName).toBe('BUTTON');
+    expect(li.children[2].classList.contains('delete')).toBe(true);
+  });
+
+  it('完了状態にした <li> でも削除ボタンで削除できる', () => {
+    const li = addTodo('牛乳を買う');
+    const checkbox = li.querySelector('input.toggle');
+
+    checkbox.click();
+    expect(li.classList.contains('completed')).toBe(true);
+    expect(list.children).toHaveLength(1);
+
+    li.querySelector('button.delete').click();
+
+    expect(list.children).toHaveLength(0);
+  });
+});
+
 describe('initTodoApp に error 要素を渡さない場合（防御的実装の確認）', () => {
   let form;
   let input;
